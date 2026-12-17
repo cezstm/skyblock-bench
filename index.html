@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkyBlock Bench — 42rn/Banana</title>
+<style>
+  :root {
+    --bg:#0a0e14; --panel:#121821; --border:#1e2a3a; --text:#c8d3e0;
+    --dim:#6b7d94; --accent:#4a9eff; --good:#3dd68c; --warn:#f0b84a; --bad:#e85d5d;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'SF Mono','Fira Code',monospace;
+    font-size:14px;line-height:1.6;padding:2rem;max-width:1200px;margin:0 auto}
+  h1{font-size:1.4rem;font-weight:500;margin-bottom:.25rem}
+  h2{font-size:1rem;font-weight:500;color:var(--accent);margin:2rem 0 .75rem}
+  h3{font-size:.9rem;font-weight:500;color:var(--dim);margin:1rem 0 .5rem}
+  .sub{color:var(--dim);font-size:.85rem;margin-bottom:2rem}
+  .panel{background:var(--panel);border:1px solid var(--border);border-radius:6px;
+    padding:1.25rem;margin-bottom:1rem}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem}
+  label{display:block;color:var(--dim);font-size:.8rem;margin-bottom:.25rem}
+  input,select{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);
+    padding:.5rem;border-radius:4px;font-family:inherit;font-size:.85rem;margin-bottom:.75rem}
+  input:focus,select:focus{outline:1px solid var(--accent);border-color:var(--accent)}
+  button{background:var(--accent);color:#000;border:none;padding:.6rem 1.2rem;border-radius:4px;
+    font-family:inherit;font-size:.85rem;font-weight:600;cursor:pointer}
+  button:hover{opacity:.85}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .item{display:flex;justify-content:space-between;align-items:center;padding:.6rem 0;
+    border-bottom:1px solid var(--border);gap:1rem}
+  .item:last-child{border-bottom:none}
+  .item .name{font-weight:500}
+  .item .note{color:var(--dim);font-size:.8rem}
+  .tag{display:inline-block;padding:.15rem .5rem;border-radius:3px;font-size:.7rem;
+    font-weight:600;text-transform:uppercase;white-space:nowrap}
+  .tag.now{background:var(--good);color:#000}
+  .tag.next{background:var(--warn);color:#000}
+  .tag.later{background:var(--border);color:var(--dim)}
+  .tag.flip{background:var(--accent);color:#000}
+  .status{font-size:.8rem;color:var(--dim);margin-top:.5rem}
+  .status.error{color:var(--bad)}
+  .status.ok{color:var(--good)}
+  .empty{color:var(--dim);font-style:italic;padding:1rem 0}
+  .row{display:flex;gap:.75rem;align-items:flex-end}
+  .row>*{flex:1}
+  .row button{flex:0 0 auto;margin-bottom:.75rem}
+  .tabs{display:flex;flex-wrap:wrap;gap:.5rem;margin:2rem 0 1rem;
+    border-bottom:1px solid var(--border);padding-bottom:.75rem}
+  .tab-btn{background:var(--panel);color:var(--dim);border:1px solid var(--border);
+    padding:.55rem 1rem;border-radius:4px;font-family:inherit;font-size:.8rem;font-weight:500;
+    cursor:pointer;display:flex;align-items:center;gap:.5rem}
+  .tab-btn:hover{color:var(--text);border-color:var(--accent)}
+  .tab-btn.active{background:var(--accent);color:#000;border-color:var(--accent);font-weight:600}
+  .tab-btn .count{background:rgba(0,0,0,.25);padding:.05rem .4rem;border-radius:3px;
+    font-size:.7rem;font-weight:600}
+  .tab-btn.active .count{background:rgba(0,0,0,.2)}
+  .tab-panel{display:none}
+  .tab-panel.active{display:block}
+  .margin-pos{color:var(--good);font-weight:600}
+  .margin-neg{color:var(--bad);font-weight:600}
+</style>
+</head>
+<body>
+
+<h1>SkyBlock Bench</h1>
+<p class="sub">42rn / Banana — upgrade queue, live flips, accessories, fishing</p>
+
+<!-- PROFILE -->
+<div class="panel">
+  <h2>Profile</h2>
+  <div class="row">
+    <div>
+      <label>Hypixel API Key (needed for profile fetch + BZ flips)</label>
+      <input type="password" id="apiKey" placeholder="hapi-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+    </div>
+    <div>
+      <label>Player UUID or Name</label>
+      <input type="text" id="playerId" value="42rn" placeholder="42rn">
+    </div>
+    <button id="fetchBtn">Fetch Profile</button>
+  </div>
+  <p class="status" id="fetchStatus">Manual entry below, or paste a key and fetch.</p>
+
+  <h3>Manual stats (edit to match your profile)</h3>
+  <div class="grid">
+    <div><label>Coins (purse + bank)</label><input type="number" id="coins" value="211000000"></div>
+    <div><label>Combat level</label><input type="number" id="combat" value="20"></div>
+    <div><label>Mining level</label><input type="number" id="mining" value="45"></div>
+    <div><label>Farming level</label><input type="number" id="farming" value="18"></div>
+    <div><label>Fishing level</label><input type="number" id="fishing" value="14"></div>
+    <div><label>Foraging level</label><input type="number" id="foraging" value="19"></div>
+    <div><label>Enchanting level</label><input type="number" id="enchanting" value="13"></div>
+    <div><label>Alchemy level</label><input type="number" id="alchemy" value="9"></div>
+    <div><label>Taming level</label><input type="number" id="taming" value="25"></div>
+    <div><label>Catacombs level</label><input type="number" id="cata" value="0"></div>
+    <div><label>SkyBlock level</label><input type="number" id="sbLevel" value="42"></div>
+    <div><label>Fairy souls</label><input type="number" id="fairySouls" value="88"></div>
+    <div><label>Accessory bag slots (Redstone tier)</label><input type="number" id="bagSlots" value="9"></div>
+  </div>
+  <button id="analyzeBtn">Analyze</button>
+</div>
+
+<!-- LIVE MARKET -->
+<div class="panel">
+  <h2>Live Market</h2>
+  <div class="row">
+    <div>
+      <label>Market status</label>
+      <p class="status" id="marketStatus">Not loaded. Click Fetch Market to pull live AH (public) and BZ (needs key).</p>
+    </div>
+    <button id="fetchMarketBtn">Fetch Market</button>
+  </div>
+  <p class="note" style="color:var(--dim);font-size:.8rem;margin-top:.5rem">
+    AH is public. BZ needs your Hypixel API key from the Profile section. Full AH pull is 45 pages (~15–20s, throttled).
+  </p>
+</div>
+
+<!-- TABS -->
+<div class="tabs" id="tabBar">
+  <button class="tab-btn active" data-tab="upgrades">Upgrades <span class="count" id="countUpgrades">0</span></button>
+  <button class="tab-btn" data-tab="flips">Flip Board <span class="count" id="countFlips">0</span></button>
+  <button class="tab-btn" data-tab="routes">Coin Routes <span class="count" id="countRoutes">0</span></button>
+  <button class="tab-btn" data-tab="accessories">Accessories <span class="count" id="countAccessories">0</span></button>
+  <button class="tab-btn" data-tab="fishing">Fishing <span class="count" id="countFishing">0</span></button>
+</div>
+
+<div class="tab-panel active" id="tab-upgrades"><div class="panel" id="upgradePanel"><div class="empty">Run Analyze to generate.</div></div></div>
+<div class="tab-panel" id="tab-flips"><div class="panel" id="flipPanel"><div class="empty">Run Analyze to generate.</div></div></div>
+<div class="tab-panel" id="tab-routes"><div class="panel" id="routePanel"><div class="empty">Run Analyze to generate.</div></div></div>
+<div class="tab-panel" id="tab-accessories"><div class="panel" id="accessoryPanel"><div class="empty">Run Analyze to generate.</div></div></div>
+<div class="tab-panel" id="tab-fishing"><div class="panel" id="fishingPanel"><div class="empty">Run Analyze to generate.</div></div></div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// ===== TABS =====
+$('tabBar').addEventListener('click', e => {
+  const btn = e.target.closest('.tab-btn');
+  if (!btn) return;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + btn.dataset.tab));
+});
+
+// ===== UTIL =====
+function fmt(n) {
+  n = Math.round(n);
+  if (Math.abs(n) >= 1e9) return (n/1e9).toFixed(2) + 'B';
+  if (Math.abs(n) >= 1e6) return (n/1e6).toFixed(2) + 'M';
+  if (Math.abs(n) >= 1e3) return (n/1e3).toFixed(1) + 'K';
+  return n.toString();
+}
+function xpToLevel(xp) {
+  const t = [0,50,175,375,675,1075,1575,2175,2875,3675,4675,5775,6975,8275,9675,11175,12775,14475,16275,18175,20175,22275,24475,26775,29175,31675,34275,36975,39775,42675,45675,48775,51975,55275,58675,62175,65775,69475,73275,77175,81175,85275,89475,93775,98175,102675,107275,111975,116775,121675,126675,131775,136975,142275,147675,153175,158775,164475,170275,176175,182175,188275,194475,200775,207175,213675,220275,226975,233775,240675,247675,254775,261975,269275,276675,284175,291775,299475,307275,315175,323175,331275,339475,347775,356175,364675,373275,381975,390775,399675,408675,417775,426975,436275,445675,455175,464775,474475,484275,494175,504175,514275,524475,534775,545175,555675,566275,576975,587775,598675,609675,620775,631975,643275,654675,666175,677775,689475,701275,713175,725175,737275,749475,761775,774175,786675,799275,811975,824775,837675,850675,863775,876975,890275,903675,917175,930775,944475,958275,972175,986175,1000275,1014475,1028775,1043175,1057675,1072275,1086975,1101775,1116675,1131675,1146775,1161975,1177275,1192675,1208175,1223775,1239475,1255275,1271175,1287175,1303275,1319475,1335775,1352175,1368675,1385275,1401975,1418775,1435675,1452675,1469775,1486975,1504275,1521675,1539175,1556775,1574475,1592275,1610175,1628175,1646275,1664475,1682775,1701175,1719675,1738275,1756975,1775775,1794675,1813675,1832775,1851975,1871275,1890675,1910175,1929775,1949475,1969275,1989175,2009175,2029275,2049475,2069775,2090175,2110675,2131275,2151975,2172775,2193675,2214675,2235775,2256975,2278275,2299675,2321175,2342775,2364475,2386275,2408175,2430175,2452275,2474475,2496775,2519175,2541675,2564275,2586975,2609775,2632675,2655675,2678775,2701975,2725275,2748675,2772175,2795775,2819475,2843275,2867175,2891175,2915275,2939475,2963775,2988175,3012675,3037275,3061975,3086775,3111675,3136675,3161775,3186975,3212275,3237675,3263175,3288775,3314475,3340275,3366175,3392175,3418275,3444475,3470775,3497175,3523675,3550275,3576975,3603775,3630675,3657675,3684775,3711975,3739275,3766675,3794175,3821775,3849475,3877275,3905175,3933175,3961275,3989475,4017775,4046175,4074675,4103275,4131975,4160775,4189675,4218675,4247775,4276975,4306275,4335675,4365175,4394775,4424475,4454275,4484175,4514175,4544275,4574475,4604775,4635175,4665675,4696275,4726975,4757775,4788675,4819675,4850775,4881975,4913275,4944675,4976175,5007775,5039475,5071275,5103175,5135175,5167275,5199475,5231775,5264175,5296675,5329275,5361975,5394775,5427675,5460675,5493675,5526775,5559975,5593275,5626675,5660175,5693775,5727475,5761275,5795175,5829175,5863275,5897475,5931775,5966175,6000675,6035275,6069975,6104775,6139675,6174675,6209775,6244975,6280275,6315675,6351175,6386775,6422475,6458275,6494175,6530175,6566275,6602475,6638775,6675175,6711675,6748275,6784975,6821775,6858675,6895675,6932775,6969975,7007275,7044675,7082175,7119775,7157475,7195275,7233175,7271175,7309275,7347475,7385775,7424175,7462675,7501275,7539975,7578775,7617675,7656675,7695775,7734975,7774275,7813675,7853175,7892775,7932475,7972275,8012175,8052175,8092275,8132475,8172775,8213175,8253675,8294275,8334975,8375775,8416675,8457675,8498775,8539975,8581275,8622675,8664175,8705775,8747475,8789275,8831175,8873175,8915275,8957475,8999775,9042175,9084675,9127275,9169975,9212775,9255675,9298675,9341775,9384975,9428275,9471675,9515175,9558775,9602475,9646275,9690175,9734175,9778275,9822475,9866775,9911175,9955675,10000275];
+  let lo = 0, hi = t.length - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (t[m] <= xp) lo = m; else hi = m - 1; }
+  return lo;
+}
+
+// ===== PROFILE FETCH =====
+async function fetchProfile() {
+  const key = $('apiKey').value.trim();
+  const player = $('playerId').value.trim() || '42rn';
+  const status = $('fetchStatus');
+  if (!key) { status.textContent = 'No API key — manual entry active.'; status.className = 'status'; return; }
+  status.textContent = 'Fetching...'; status.className = 'status';
+  try {
+    const mojang = await fetch(`https://api.mojang.com/users/profiles/minecraft/${player}`);
+    if (!mojang.ok) throw new Error('Player not found');
+    const { id: uuid } = await mojang.json();
+    const hypixel = await fetch(`https://api.hypixel.net/v2/skyblock/profiles?uuid=${uuid}`, { headers: { 'API-Key': key } });
+    if (!hypixel.ok) throw new Error('Hypixel API rejected the key');
+    const data = await hypixel.json();
+    if (!data.success || !data.profiles?.length) throw new Error('No SkyBlock profiles returned');
+    const profile = data.profiles.find(p => p.selected) || data.profiles[0];
+    const member = profile.members[uuid];
+    if (!member) throw new Error('Member data missing');
+    const skills = member.player_data?.experience || {};
+    const skillMap = {
+      combat: xpToLevel(skills.SKILL_COMBAT || 0),
+      mining: xpToLevel(skills.SKILL_MINING || 0),
+      farming: xpToLevel(skills.SKILL_FARMING || 0),
+      fishing: xpToLevel(skills.SKILL_FISHING || 0),
+      foraging: xpToLevel(skills.SKILL_FORAGING || 0),
+      enchanting: xpToLevel(skills.SKILL_ENCHANTING || 0),
+      alchemy: xpToLevel(skills.SKILL_ALCHEMY || 0),
+      taming: xpToLevel(skills.SKILL_TAMING || 0)
+    };
+    const purse = member.currencies?.coin_purse || 0;
+    const bank = profile.banking?.balance || 0;
+    const fairySouls = member.fairy_soul?.total_collected || 0;
+    $('coins').value = Math.round(purse + bank);
+    Object.entries(skillMap).forEach(([k, v]) => { if ($(k)) $(k).value = v; });
+    $('fairySouls').value = fairySouls;
+    $('sbLevel').value = member.leveling?.experience ? Math.floor(member.leveling.experience / 100) : 42;
+    status.textContent = `Loaded ${player}. Purse ${fmt(purse)} + Bank ${fmt(bank)}.`;
+    status.className = 'status ok';
+    analyze();
+  } catch (e) {
+    status.textContent = `Fetch failed: ${e.message}. Manual entry still works.`;
+    status.className = 'status error';
+  }
+}
+
+// ===== MARKET LAYER =====
+const MARKET = {
+  ah: [],
+  ahByItem: {},
+  bz: {},
+  lastFetch: 0,
+  loading: false
+};
+
+async function fetchAllAH() {
+  if (MARKET.loading) return;
+  MARKET.loading = true;
+  const status = $('marketStatus');
+  status.textContent = 'Fetching AH page 0...';
+  status.className = 'status';
+
+  const all = [];
+  try {
+    const first = await fetch('https://api.hypixel.net/skyblock/auctions?page=0').then(r => r.json());
+    if (!first.success) throw new Error('AH API returned success:false');
+    const totalPages = first.totalPages;
+    all.push(...first.auctions);
+
+    const pageNums = [];
+    for (let p = 1; p < totalPages; p++) pageNums.push(p);
+
+    const BATCH = 5;
+    for (let i = 0; i < pageNums.length; i += BATCH) {
+      const batch = pageNums.slice(i, i + BATCH);
+      const results = await Promise.all(
+        batch.map(p => fetch(`https://api.hypixel.net/skyblock/auctions?page=${p}`).then(r => r.json()).catch(() => ({ success: false })))
+      );
+      results.forEach(r => { if (r.success && r.auctions) all.push(...r.auctions); });
+      status.textContent = `Fetched ${Math.min(i + BATCH, pageNums.length)}/${pageNums.length} pages (${all.length} auctions)...`;
+      await new Promise(res => setTimeout(res, 150));
+    }
+
+    MARKET.ah = all;
+    MARKET.lastFetch = Date.now();
+    indexAH(all);
+    status.textContent = `AH loaded: ${all.length} auctions across ${totalPages} pages.`;
+    status.className = 'status ok';
+  } catch (e) {
+    status.textContent = `AH fetch failed: ${e.message}`;
+    status.className = 'status error';
+  } finally {
+    MARKET.loading = false;
+  }
+}
+
+function indexAH(auctions) {
+  const map = {};
+  for (const a of auctions) {
+    if (!a.bin) continue; // only BIN listings count for flip math
+    const price = a.starting_bid || 0;
+    if (!price) continue;
+    if (!map[a.item_name]) map[a.item_name] = { bins: [], bidCount: 0 };
+    map[a.item_name].bins.push(price);
+  }
+  for (const [name, d] of Object.entries(map)) {
+    d.bins.sort((x, y) => x - y);
+    d.lowBin = d.bins[0] || 0;
+    d.medianBin = d.bins[Math.floor(d.bins.length / 2)] || 0;
+    d.binCount = d.bins.length;
+  }
+  MARKET.ahByItem = map;
+}
+
+async function fetchBZ(key) {
+  const status = $('marketStatus');
+  if (!key) { status.textContent = 'BZ skipped — needs API key.'; status.className = 'status'; return; }
+  try {
+    const data = await fetch('https://api.hypixel.net/v2/skyblock/bazaar', {
+      headers: { 'API-Key': key }
+    }).then(r => r.json());
+    if (!data.success) throw new Error('BZ returned success:false');
+    for (const [id, p] of Object.entries(data.products)) {
+      const buy = p.quick_status?.buyPrice || 0;
+      const sell = p.quick_status?.sellPrice || 0;
+      MARKET.bz[id] = { buy, sell };
+    }
+    status.textContent = `BZ loaded: ${Object.keys(MARKET.bz).length} products.`;
+    status.className = 'status ok';
+  } catch (e) {
+    status.textContent = `BZ fetch failed: ${e.message}`;
+    status.className = 'status error';
+  }
+}
+
+// ===== STATS READ =====
+function readStats() {
+  return {
+    coins: +$('coins').value || 0,
+    combat: +$('combat').value || 0,
+    mining: +$('mining').value || 0,
+    farming: +$('farming').value || 0,
+    fishing: +$('fishing').value || 0,
+    foraging: +$('foraging').value || 0,
+    enchanting: +$('enchanting').value || 0,
+    alchemy: +$('alchemy').value || 0,
+    taming: +$('taming').value || 0,
+    cata: +$('cata').value || 0,
+    sbLevel: +$('sbLevel').value || 0,
+    fairySouls: +$('fairySouls').value || 0,
+    bagSlots: +$('bagSlots').value || 9
+  };
+}
+
+// ===== UPGRADES =====
+function buildUpgrades(s) {
+  const q = [];
+  const push = (name, note, priority) => q.push({ name, note, priority });
+  if (s.coins >= 150e6 && s.combat < 25) push('Shadow Fury / Livid Dagger tier weapon', `Combat ${s.combat} — weapon upgrade unlocks faster slayers and dungeon entry`, 'now');
+  else if (s.combat < 20) push('Aspect of the End + Dragon Shortbow', `Combat ${s.combat} — core movement and ranged DPS`, 'now');
+  if (s.farming < 25) push('Farming 25 (garden plots + contests)', `Farming ${s.farming} — unlocks better crops and pest farming baseline`, 'next');
+  if (s.fishing < 20) push('Fishing 20 (rod + minions)', `Fishing ${s.fishing} — cheap skill average, feeds later money routes`, 'next');
+  if (s.enchanting < 25) push('Enchanting 25 (experiments daily)', `Enchanting ${s.enchanting} — free XP from experiments, boosts gear quality`, 'next');
+  if (s.alchemy < 20) push('Alchemy 20 (brewing speed)', `Alchemy ${s.alchemy} — potion duration and XP`, 'later');
+  if (s.foraging < 25) push('Foraging 25 (tree farm / minions)', `Foraging ${s.foraging} — slow but passive skill average`, 'later');
+  if (s.mining >= 45 && s.coins >= 50e6) push('Gemstone drill + HOTM progression', `Mining ${s.mining} — your strongest skill; convert it into coins with ruby/jade mining`, 'now');
+  if (s.fairySouls < 150) push(`Fairy souls: ${s.fairySouls}/289`, `Missing ${289 - s.fairySouls} — HP and XP gains, cheap to collect`, 'next');
+  if (s.cata < 15) push('Catacombs entry (F1–F3 runs)', `Cata ${s.cata} — dungeon gear and drops feed everything else`, 'next');
+  push('Accessory bag: fill with cheap talismans', 'MP scales every damage stat; 50–100 MP is usually < 20M', 'next');
+  if (s.taming < 30) push(`Pet leveling: taming ${s.taming}`, 'Free stat scaling from pet XP while grinding', 'later');
+  const order = { now: 0, next: 1, later: 2 };
+  q.sort((a, b) => order[a.priority] - order[b.priority]);
+  return q;
+}
+
+// ===== LIVE FLIPS =====
+function computeFlips(s) {
+  const flips = [];
+  const capital = s.coins;
+  const ahTax = p => p < 10e6 ? 0.01 : p < 100e6 ? 0.02 : 0.025;
+
+  // AH flips from live listings
+  if (Object.keys(MARKET.ahByItem).length) {
+    const candidates = [];
+    for (const [name, d] of Object.entries(MARKET.ahByItem)) {
+      if (!d.lowBin || d.lowBin < 5000) continue;
+      if (d.lowBin > capital) continue;
+      if (d.binCount < 3) continue;
+      const netMargin = d.medianBin * (1 - ahTax(d.medianBin)) - d.lowBin;
+      const pct = netMargin / d.lowBin;
+      if (pct > 0.04) {
+        candidates.push({ name, lowBin: d.lowBin, medianBin: d.medianBin, netMargin, pct, binCount: d.binCount });
+      }
+    }
+    candidates.sort((a, b) => b.pct - a.pct);
+    candidates.slice(0, 15).forEach(c => {
+      flips.push({
+        type: 'AH',
+        name: c.name,
+        note: `Low BIN ${fmt(c.lowBin)} → median BIN ${fmt(c.medianBin)}. Net after tax: ${fmt(c.netMargin)} (${(c.pct*100).toFixed(1)}%). Depth: ${c.binCount} listings.`,
+        rule: `Buy the ${fmt(c.lowBin)} listing, relist at ${fmt(c.medianBin)}. Undercut if it doesn't move in 24h.`,
+        priority: c.pct > 0.15 ? 'now' : c.pct > 0.08 ? 'next' : 'later',
+        pct: c.pct
+      });
+    });
+  }
+
+  // BZ spread flips from live products
+  if (Object.keys(MARKET.bz).length) {
+    const bzCandidates = [];
+    for (const [id, d] of Object.entries(MARKET.bz)) {
+      if (!d.buy || !d.sell) continue;
+      const spread = d.buy - d.sell;
+      const netSpread = spread * 0.9875;
+      const pct = d.sell > 0 ? netSpread / d.sell : 0;
+      if (pct > 0.02 && d.sell > 10) {
+        bzCandidates.push({ id, buy: d.buy, sell: d.sell, spread, netSpread, pct });
+      }
+    }
+    bzCandidates.sort((a, b) => b.pct - a.pct);
+    bzCandidates.slice(0, 15).forEach(c => {
+      flips.push({
+        type: 'BZ',
+        name: c.id.replace(/_/g, ' '),
+        note: `Buy order ~${fmt(c.sell)} → sell offer ~${fmt(c.buy)}. Spread ${fmt(c.spread)} (net ${fmt(c.netSpread)}, ${(c.pct*100).toFixed(1)}%).`,
+        rule: 'Place buy order just above sell price, sell offer just below buy price. Check top-of-book depth before committing.',
+        priority: c.pct > 0.10 ? 'now' : c.pct > 0.05 ? 'next' : 'later',
+        pct: c.pct
+      });
+    });
+
+    // Enchanted form flips
+    const enchForms = [
+      ['ENCHANTED_WHEAT', 'WHEAT'],
+      ['ENCHANTED_COBBLESTONE', 'COBBLESTONE'],
+      ['ENCHANTED_REDSTONE', 'REDSTONE'],
+      ['ENCHANTED_IRON', 'IRON_INGOT'],
+      ['ENCHANTED_GOLD', 'GOLD_INGOT'],
+      ['ENCHANTED_DIAMOND', 'DIAMOND'],
+      ['ENCHANTED_EMERALD', 'EMERALD'],
+      ['ENCHANTED_QUARTZ', 'QUARTZ'],
+      ['ENCHANTED_FLINT', 'FLINT']
+    ];
+    for (const [ench, base] of enchForms) {
+      const e = MARKET.bz[ench], b = MARKET.bz[base];
+      if (!e || !b || !e.sell || !b.buy) continue;
+      const cost = b.buy * 160;
+      const profit = e.sell * 0.9875 - cost;
+      const pct = profit / cost;
+      if (pct > 0.03) {
+        flips.push({
+          type: 'BZ',
+          name: `Enchanted: ${base.replace(/_/g,' ')}`,
+          note: `160 × ${fmt(b.buy)} = ${fmt(cost)} → enchanted sells ${fmt(e.sell)}. Profit ${fmt(profit)} (${(pct*100).toFixed(1)}%).`,
+          rule: 'Use Personal Compactor. Verify top-of-book before mass-buying.',
+          priority: pct > 0.10 ? 'now' : 'next',
+          pct
+        });
+      }
+    }
+  }
+
+  // Static strategic rules
+  flips.push({
+    type: 'BZ',
+    name: 'NPC → BZ flip (daily)',
+    note: "Buy NPC items (Sand, Packed Ice, Flint, Rabbit's Foot) and sell to Bazaar. 640 per item per day.",
+    rule: 'Check BZ sell price vs NPC cost. Margin must beat 1.25% BZ tax.',
+    priority: 'now'
+  });
+
+  if (capital >= 50e6) {
+    flips.push({
+      type: 'AH',
+      name: 'Craft flip: material cost vs BIN',
+      note: 'Compare BZ material cost for craftable items against AH median BIN. If materials < median BIN × 0.95, craft and list.',
+      rule: 'AH tax 2% at 10–100M, 2.5% above 100M.',
+      priority: 'next'
+    });
+  }
+
+  if (!Object.keys(MARKET.ahByItem).length && !Object.keys(MARKET.b
